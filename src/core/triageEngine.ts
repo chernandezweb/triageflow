@@ -95,24 +95,24 @@ export function runHeuristicTriage(
   const text = `${title} ${description}`.toLowerCase();
 
   let category: TicketCategory = 'bug';
-  if (/(saml|sso|oauth|login|jwt|token|401|403|sign[- ]?in)/.test(text)) {
+  if (/\b(saml|sso|oauth|login|jwt|token|401|403|sign[- ]?in)\b/.test(text)) {
     category = 'auth_sso';
-  } else if (/(security|breach|xss|ssrf|csrf|leak|unauthorized|cve|vulnerability)/.test(text)) {
+  } else if (/\b(security|breach|xss|ssrf|csrf|leak|unauthorized|cve|vulnerability)\b/.test(text)) {
     category = 'security';
-  } else if (/(stripe|invoice|billing|double[- ]?charge|payment|refund|charge|subscription)/.test(text)) {
+  } else if (/\b(stripe|invoice|billing|double[- ]?charge|payment|refund|charge|subscription)\b/.test(text)) {
     category = 'billing';
-  } else if (/(timeout|latency|slow|503|504|outage|down|concurrent|spike|memory|cpu)/.test(text)) {
+  } else if (/\b(timeout|timing out|latency|slow|503|504|outage|down|concurrent|spike|memory|cpu)\b/.test(text)) {
     category = 'performance';
-  } else if (/(feature|request|enhancement|dark mode|roadmap|would love)/.test(text)) {
+  } else if (/\b(feature|request|enhancement|dark mode|roadmap|would love)\b/.test(text)) {
     category = 'feature';
   }
 
   let severity: Severity = 'P2';
-  if (/(outage|down|all users|production|breach|double[- ]?charge|cannot log in|sso loop|503|504)/.test(text)) {
+  if (/\b(outage|down|all users|production|breach|double[- ]?charge|cannot log in|sso loop|503|504)\b/.test(text)) {
     severity = 'P0';
-  } else if (/(timeout|blocking|urgent|broken|payment|failed|security|401|403)/.test(text)) {
+  } else if (/\b(timeout|timing out|blocking|urgent|broken|payment|failed|security|401|403)\b/.test(text)) {
     severity = 'P1';
-  } else if (category === 'feature' || /(typo|accent|spacing|minor|cosmetic)/.test(text)) {
+  } else if (category === 'feature' || /\b(typo|accent|accented|spacing|minor|cosmetic)\b/.test(text)) {
     severity = 'P3';
   }
 
