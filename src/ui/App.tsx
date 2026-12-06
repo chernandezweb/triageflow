@@ -617,11 +617,11 @@ export function App() {
                   <div className="info-card">
                     <h4>Forward Triaged Incident to HookPulse (Admin Only • SSRF Protected)</h4>
                     <p style={{ marginBottom: 8 }}>
-                      Paste any public HTTPS webhook endpoint (such as your live{' '}
+                      Paste a public HTTPS webhook endpoint — for example, open{' '}
                       <a href="https://hookpulse.netlify.app" target="_blank" rel="noreferrer">
                         HookPulse
-                      </a>{' '}
-                      inbox URL) to dispatch this ticket as a signed incident event with an automatic <code className="mono">Idempotency-Key</code>.
+                      </a>
+                      , copy your <code className="mono">/hooks/ep_...</code> Ingest Endpoint URL, and paste it below — to dispatch this ticket as an incident event with an automatic <code className="mono">Idempotency-Key</code>.
                     </p>
                     <div className="dispatch-row">
                       <input

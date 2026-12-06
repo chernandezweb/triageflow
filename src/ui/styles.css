@@ -78,6 +78,11 @@ body {
   font-family: 'JetBrains Mono', ui-monospace, monospace;
 }
 
+a {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 .app-shell {
   min-height: 100vh;
   display: flex;
