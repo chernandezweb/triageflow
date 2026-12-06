@@ -29,6 +29,7 @@ import {
   resetWorkspace,
   streamTriage,
 } from './api';
+import { getTurnstileToken } from './turnstileClient';
 
 const WS_KEY = 'triageflow_workspace_id';
 const THEME_KEY = 'triageflow_theme';
@@ -150,19 +151,26 @@ export function App() {
     setActiveTab('triage');
 
     try {
-      await streamTriage(workspaceId, role, selectedTicket.id, {
-        onStage: (text) => setStreamStage(text),
-        onChunk: (text) => setStreamBuffer((prev) => prev + text),
-        onDone: (updated) => {
-          setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
-          setDraftReply(updated.triage?.draftReply ?? '');
-          notify(
-            'ok',
-            `Triaged as ${updated.severity} via ${updated.triage?.engine === 'gemini-live' ? 'Live Gemini' : 'Fallback Heuristic'}`,
-          );
-          loadData(false);
+      const turnstileToken = await getTurnstileToken('run_triage');
+      await streamTriage(
+        workspaceId,
+        role,
+        selectedTicket.id,
+        {
+          onStage: (text) => setStreamStage(text),
+          onChunk: (text) => setStreamBuffer((prev) => prev + text),
+          onDone: (updated) => {
+            setTickets((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+            setDraftReply(updated.triage?.draftReply ?? '');
+            notify(
+              'ok',
+              `Triaged as ${updated.severity} via ${updated.triage?.engine === 'gemini-live' ? 'Live Gemini' : 'Fallback Heuristic'}`,
+            );
+            loadData(false);
+          },
         },
-      });
+        turnstileToken,
+      );
     } catch (err) {
       notify('err', err instanceof Error ? err.message : 'AI triage failed');
     } finally {

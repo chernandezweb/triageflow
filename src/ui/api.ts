@@ -65,10 +65,16 @@ export async function streamTriage(
     onChunk: (text: string) => void;
     onDone: (ticket: Ticket) => void;
   },
+  turnstileToken?: string,
 ): Promise<void> {
+  const reqHeaders = headers(workspaceId, role);
+  if (turnstileToken) {
+    reqHeaders['cf-turnstile-response'] = turnstileToken;
+  }
+
   const res = await fetch(`/api/tickets/${encodeURIComponent(ticketId)}/triage`, {
     method: 'POST',
-    headers: headers(workspaceId, role),
+    headers: reqHeaders,
   });
 
   if (!res.ok) {

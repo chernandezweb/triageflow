@@ -1,6 +1,7 @@
 import { GoogleGenAI } from '@google/genai';
 import type { Config, Context } from '@netlify/functions';
 import { hasPermission } from '../../src/core/rbac';
+import { verifyTurnstileToken } from '../../src/core/turnstile';
 import {
   buildTriagePrompt,
   parseJsonFromModelText,
@@ -25,6 +26,34 @@ export default async (req: Request, context: Context) => {
         { error: `Role "${actor.role}" cannot run AI triage (requires Agent or Admin)` },
         { status: 403 },
       );
+    }
+
+    const turnstileSecret = process.env.TURNSTILE_SECRET;
+    const turnstileHostnames = (process.env.TURNSTILE_HOSTNAMES ?? '')
+      .split(',')
+      .map((h) => h.trim())
+      .filter(Boolean);
+
+    if (turnstileSecret && turnstileHostnames.length > 0) {
+      const clientIp =
+        req.headers.get('x-nf-client-connection-ip') ??
+        req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ??
+        null;
+
+      const verified = await verifyTurnstileToken({
+        token: req.headers.get('cf-turnstile-response'),
+        secret: turnstileSecret,
+        expectedAction: 'run_triage',
+        expectedHostnames: turnstileHostnames,
+        remoteIp: clientIp,
+      });
+
+      if (!verified.ok) {
+        return Response.json(
+          { error: verified.reason ?? 'Bot verification failed' },
+          { status: 403 },
+        );
+      }
     }
 
     const ticketId = context.params.id;
