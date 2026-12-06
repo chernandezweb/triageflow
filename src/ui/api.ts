@@ -138,10 +138,11 @@ export async function dispatchToWebhook(
   role: UserRole,
   ticketId: string,
   targetUrl: string,
-): Promise<{ ok: boolean; status: number; durationMs: number; targetUrl: string }> {
+  signingSecret?: string,
+): Promise<{ ok: boolean; status: number; durationMs: number; targetUrl: string; signed: boolean }> {
   return requestJson(`/api/tickets/${encodeURIComponent(ticketId)}/dispatch`, {
     method: 'POST',
     headers: headers(workspaceId, role),
-    body: JSON.stringify({ targetUrl }),
+    body: JSON.stringify({ targetUrl, signingSecret: signingSecret?.trim() || undefined }),
   });
 }

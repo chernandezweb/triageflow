@@ -69,6 +69,7 @@ export function App() {
   const [streamBuffer, setStreamBuffer] = useState('');
   const [draftReply, setDraftReply] = useState('');
   const [webhookUrl, setWebhookUrl] = useState('');
+  const [webhookSecret, setWebhookSecret] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
   const [showNewModal, setShowNewModal] = useState(false);
   const [newForm, setNewForm] = useState({
@@ -235,8 +236,15 @@ export function App() {
     if (!selectedTicket || !webhookUrl.trim()) return;
     setBusy('dispatch');
     try {
-      const res = await dispatchToWebhook(workspaceId, role, selectedTicket.id, webhookUrl.trim());
-      notify('ok', `Dispatched to webhook -> HTTP ${res.status} (${res.durationMs}ms)`);
+      const res = await dispatchToWebhook(
+        workspaceId,
+        role,
+        selectedTicket.id,
+        webhookUrl.trim(),
+        webhookSecret,
+      );
+      const signedNote = res.signed ? ' • HMAC-SHA256 signed' : ' • unsigned';
+      notify('ok', `Dispatched -> HTTP ${res.status} (${res.durationMs}ms${signedNote})`);
       loadData(false);
     } catch (err) {
       notify('err', err instanceof Error ? err.message : 'Webhook dispatch blocked');
@@ -638,6 +646,15 @@ export function App() {
                       >
                         <Webhook size={14} /> Dispatch
                       </button>
+                    </div>
+                    <div className="dispatch-row" style={{ marginTop: 8 }}>
+                      <input
+                        type="password"
+                        value={webhookSecret}
+                        onChange={(e) => setWebhookSecret(e.target.value)}
+                        placeholder="Optional: HookPulse Signing Secret (whsec_...) for HMAC-SHA256 VERIFIED badge"
+                        disabled={!canDispatch}
+                      />
                     </div>
                   </div>
                 )}

@@ -1,3 +1,4 @@
+import { createHmac } from 'node:crypto';
 import type { Config, Context } from '@netlify/functions';
 import { hasPermission } from '../../src/core/rbac';
 import { validateDispatchUrl } from '../../src/core/ssrf';
@@ -21,7 +22,7 @@ export default async (req: Request, context: Context) => {
       return Response.json({ error: 'Ticket ID is required' }, { status: 400 });
     }
 
-    const body = (await req.json()) as { targetUrl?: string };
+    const body = (await req.json()) as { targetUrl?: string; signingSecret?: string };
     const check = validateDispatchUrl(body.targetUrl ?? '');
     if (!check.ok) {
       return Response.json({ error: check.reason }, { status: 400 });
@@ -45,15 +46,27 @@ export default async (req: Request, context: Context) => {
       dispatchedAt: new Date().toISOString(),
     };
 
+    const rawBody = JSON.stringify(payload);
+    const signingSecret = typeof body.signingSecret === 'string' ? body.signingSecret.trim() : '';
+    const outHeaders: Record<string, string> = {
+      'content-type': 'application/json',
+      'idempotency-key': `tf_${ticket.id}_${ticket.updatedAt}`,
+      'x-hookpulse-event': `incident.${ticket.severity.toLowerCase()}`,
+    };
+
+    if (signingSecret) {
+      const ts = Math.floor(Date.now() / 1000);
+      const digest = createHmac('sha256', signingSecret)
+        .update(`${ts}.${rawBody}`, 'utf8')
+        .digest('hex');
+      outHeaders['x-hookpulse-signature'] = `t=${ts},v1=${digest}`;
+    }
+
     const started = Date.now();
     const res = await fetch(check.url.toString(), {
       method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'idempotency-key': `tf_${ticket.id}_${ticket.updatedAt}`,
-        'x-hookpulse-event': `incident.${ticket.severity.toLowerCase()}`,
-      },
-      body: JSON.stringify(payload),
+      headers: outHeaders,
+      body: rawBody,
       signal: AbortSignal.timeout(8_000),
     });
 
@@ -61,7 +74,13 @@ export default async (req: Request, context: Context) => {
     await service.recordWebhookDispatch(workspaceId, ticket.id, check.url.toString(), res.status, actor);
 
     return Response.json(
-      { ok: res.ok, status: res.status, durationMs, targetUrl: check.url.toString() },
+      {
+        ok: res.ok,
+        status: res.status,
+        durationMs,
+        targetUrl: check.url.toString(),
+        signed: Boolean(signingSecret),
+      },
       { status: 200 },
     );
   } catch (err) {
