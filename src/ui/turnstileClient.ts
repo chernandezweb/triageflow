@@ -7,7 +7,7 @@ interface TurnstileApi {
       appearance?: 'always' | 'execute' | 'interaction-only';
       theme?: 'light' | 'dark' | 'auto';
       callback: (token: string) => void;
-      'error-callback'?: () => void;
+      'error-callback'?: (code?: string) => void;
       'expired-callback'?: () => void;
     },
   ) => string;
@@ -94,12 +94,13 @@ export async function getTurnstileToken(action = 'run_triage'): Promise<string |
         cleanup();
         resolve(token);
       },
-      'error-callback': () => {
+      'error-callback': (code?: string) => {
         if (settled) return;
         settled = true;
         window.clearTimeout(timer);
         cleanup();
-        reject(new Error('Security verification failed. Please refresh and try again.'));
+        const suffix = code ? ` (code ${code})` : '';
+        reject(new Error(`Security verification failed${suffix}. Please refresh and try again.`));
       },
       'expired-callback': () => {
         if (settled) return;
