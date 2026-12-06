@@ -2,7 +2,7 @@
 
 An applied AI **Support & Incident Triage Console** built with **React 19**, **TypeScript**, **Vite**, **Netlify Functions**, **Server-Sent Events (SSE) streaming**, and **Netlify Blobs**.
 
-**Live App:** [https://triageflow.netlify.app](https://triageflow.netlify.app)
+**Live App:** [https://triageflow-console.netlify.app](https://triageflow-console.netlify.app)
 
 ## How It Works
 
